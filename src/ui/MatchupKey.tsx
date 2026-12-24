@@ -7,8 +7,8 @@ export function MatchupKey() {
       <div className="text-[var(--muted)] mb-2">Strong +20% damage. Weak -20% damage.</div>
       <div className="flex flex-wrap gap-2">
         {(['vanguard', 'swift', 'elemental'] as const).map((id) => (
-          <span key={id} className="card-chunk px-2 py-1" style={{ background: CLASS_META[id].color, color: '#081428' }}>
-            {CLASS_META[id].icon} {CLASS_META[id].name}
+          <span key={id} className="rounded-full border-2 border-[#1a120c] px-3 py-1 font-black" style={{ background: CLASS_META[id].color, color: '#1a120c' }}>
+            {CLASS_META[id].name}
           </span>
         ))}
       </div>

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { CHAPTERS, chapterById } from './game/chapters'
 import { ALL_HEROES, ALL_SKILLS, ALL_TOWERS, HEROES, PRESET_LOADOUTS, SKILLS, TOWERS } from './game/catalog'
-import { CLASS_META } from './game/matchup'
 import { chicagoDateKey, dailyChallenge, formatCountdown, msUntilNextChicagoMidnight } from './game/daily'
 import { GameSim, type RunConfig } from './game/sim'
 import { wavePreview, generateWaves } from './game/waves'
@@ -18,7 +17,9 @@ import {
   type SaveData,
 } from './storage/profiles'
 import { GameView } from './ui/GameView'
+import { HomePreview } from './ui/HomePreview'
 import { MatchupKey } from './ui/MatchupKey'
+import { ClassBadge, HeroPortrait, SkillPortrait, TowerPortrait } from './ui/Portrait'
 import type { DeckLoadout, GameMode, HeroId, SkillId, TowerId } from './game/types'
 
 type Screen = 'home' | 'deck' | 'campaign' | 'daily' | 'brawl' | 'board' | 'settings' | 'game' | 'results'
@@ -119,16 +120,21 @@ export default function App() {
     <div className="h-full overflow-auto safe-top safe-bottom" data-testid="app-shell">
       <header className="px-4 pt-3 pb-2 flex items-center justify-between gap-3">
         <div>
-          <div className="text-2xl font-black tracking-tight">RoadGuard TD</div>
-          <div className="text-sm text-[var(--muted)]">{profile.avatar} {profile.name}</div>
+          {screen !== 'home' && <div className="logo-badge text-xl">RoadGuard TD</div>}
+          <div className={`text-sm text-[var(--muted)] ${screen !== 'home' ? 'mt-1' : ''}`}>{profile.avatar} {profile.name}</div>
         </div>
         {screen !== 'home' && (
-          <button className="tap rounded-xl px-3 bg-[#17305f] border border-[#3d67ad]" onClick={() => setScreen('home')}>Home</button>
+          <button className="tap btn-pop px-3 bg-[#fff6df]" onClick={() => setScreen('home')}>Home</button>
         )}
       </header>
 
       {screen === 'home' && (
         <main className="px-4 pb-6 grid gap-3 max-w-5xl mx-auto" data-testid="home-screen">
+          <section className="panel p-3 relative overflow-hidden">
+            <HomePreview />
+            <div className="absolute left-4 top-4 logo-badge text-lg sm:text-2xl">RoadGuard TD</div>
+            <div className="absolute left-4 bottom-4 rounded-full border-2 border-[#1a120c] bg-[#fff6df] px-3 py-1 text-sm font-bold">Build the road. Draft the guns.</div>
+          </section>
           <section className="panel p-4">
             <div className="font-bold mb-2">Players</div>
             <div className="flex flex-wrap gap-2">
@@ -143,7 +149,7 @@ export default function App() {
                   {item.avatar} {item.name}
                 </button>
               ))}
-              <button data-testid="add-player" className="tap card-chunk px-3 py-2 bg-[#17305f]" onClick={() => setScreen('settings')}>Add Player</button>
+              <button data-testid="add-player" className="tap card-chunk px-3 py-2 bg-[#fff6df]" onClick={() => setScreen('settings')}>Add Player</button>
             </div>
           </section>
           <div className="grid sm:grid-cols-2 gap-3">
@@ -164,7 +170,8 @@ export default function App() {
             const best = profile.campaign[String(chapter.id)]
             const preview = wavePreview(generateWaves({ mode: 'campaign', chapter, seed: 11, waveCount: chapter.waves }))
             return (
-              <button key={chapter.id} data-testid={`chapter-${chapter.id}`} className="tap panel p-4 text-left" onClick={() => { setChapterId(chapter.id); startRun('campaign', chapter) }}>
+              <button key={chapter.id} data-testid={`chapter-${chapter.id}`} className="tap panel p-4 text-left overflow-hidden" onClick={() => { setChapterId(chapter.id); startRun('campaign', chapter) }}>
+                <div className="h-2 rounded-full mb-2 border border-[#1a120c]" style={{ background: `linear-gradient(90deg, ${chapter.colors.sky}, ${chapter.colors.ground}, ${chapter.colors.accent})` }} />
                 <div className="flex justify-between gap-2">
                   <div className="font-black text-lg">{chapter.id}. {chapter.name}</div>
                   <div>{'★'.repeat(best?.stars ?? 0)}{'☆'.repeat(3 - (best?.stars ?? 0))}</div>
@@ -181,7 +188,7 @@ export default function App() {
         <main className="px-4 pb-6 max-w-3xl mx-auto panel p-4" data-testid="brawl-screen">
           <h2 className="text-2xl font-black">Boss Brawl</h2>
           <p className="text-[var(--muted)] mt-1">Ten waves, faster drafts, giant bosses. Best score {profile.brawl.score} · best wave {profile.brawl.wave}.</p>
-          <button data-testid="start-brawl" className="tap mt-4 w-full rounded-xl bg-[#f5b942] text-[#081428] font-black" onClick={() => startRun('brawl', chapterById(6), 4242)}>Start Boss Brawl</button>
+          <button data-testid="start-brawl" className="tap btn-pop mt-4 w-full bg-[#f5b942]" onClick={() => startRun('brawl', chapterById(6), 4242)}>Start Boss Brawl</button>
         </main>
       )}
       {screen === 'daily' && (
@@ -189,20 +196,20 @@ export default function App() {
           <h2 className="text-2xl font-black">Daily Modifier Challenge</h2>
           <p className="mt-1">Chicago date {daily.dateKey}</p>
           <p className="text-[var(--muted)]">Next reset in {formatCountdown(countdown)}</p>
-          <div className="mt-3 card-chunk p-3 bg-[#17305f]">
+          <div className="mt-3 card-chunk p-3 bg-[#fff1c2]">
             <div className="font-bold">Buff: {daily.buff.name}</div>
             <div className="text-sm">{daily.buff.blurb}</div>
           </div>
           <div className="mt-2 grid gap-2">
             {daily.modifiers.map((mod) => (
-              <div key={mod.id} className="card-chunk p-3 bg-[#102044]">
+              <div key={mod.id} className="card-chunk p-3 bg-[#fffaf0]">
                 <div className="font-bold">{mod.name}</div>
                 <div className="text-sm text-[var(--muted)]">{mod.blurb}</div>
               </div>
             ))}
           </div>
           <p className="text-sm mt-2">Map: {chapterById(daily.chapterId).name}</p>
-          <button data-testid="start-daily" className="tap mt-4 w-full rounded-xl bg-[#3ee0d0] text-[#081428] font-black" onClick={() => startRun('daily')}>Start Today's Challenge</button>
+          <button data-testid="start-daily" className="tap btn-pop mt-4 w-full bg-[#3ee0d0]" onClick={() => startRun('daily')}>Start Today's Challenge</button>
         </main>
       )}
       {screen === 'board' && <Leaderboard save={save} dailyKey={daily.dateKey} />}
@@ -268,10 +275,16 @@ function DeckBuilder({ profile, onChange }: { profile: PlayerProfile; onChange: 
             const def = TOWERS[id]
             const on = loadout.towers.includes(id)
             return (
-              <button key={id} data-testid={`tower-${id}`} className={`tap card-chunk p-3 text-left ${on ? 'bg-[#17305f] outline outline-2 outline-[#5dffb1]' : 'bg-[#102044]'}`} onClick={() => toggleTower(id)}>
-                <div className="font-bold">{def.name}</div>
-                <div className="text-xs" style={{ color: CLASS_META[def.classId].color }}>{CLASS_META[def.classId].icon} {CLASS_META[def.classId].name} · {def.role}</div>
-                <div className="text-xs text-[var(--muted)]">{def.blurb}</div>
+              <button key={id} data-testid={`tower-${id}`} className={`tap card-chunk p-3 text-left flex gap-3 ${on ? 'bg-[#e7fff6] outline outline-2 outline-[#1a120c]' : 'bg-[#fffaf0]'}`} onClick={() => toggleTower(id)}>
+                <TowerPortrait id={id} />
+                <span>
+                  <div className="font-bold">{def.name}</div>
+                  <div className="mt-1 flex flex-wrap items-center gap-2">
+                    <ClassBadge classId={def.classId} />
+                    <span className="text-xs font-bold text-[var(--muted)]">{def.role}</span>
+                  </div>
+                  <div className="text-xs text-[var(--muted)] mt-1">{def.blurb}</div>
+                </span>
               </button>
             )
           })}
@@ -281,9 +294,12 @@ function DeckBuilder({ profile, onChange }: { profile: PlayerProfile; onChange: 
         <div className="font-bold mb-2">Skills {loadout.skills.length}/3</div>
         <div className="grid sm:grid-cols-2 gap-2">
           {ALL_SKILLS.map((id) => (
-            <button key={id} data-testid={`deck-skill-${id}`} className={`tap card-chunk p-3 text-left ${loadout.skills.includes(id) ? 'bg-[#17305f] outline outline-2 outline-[#5dffb1]' : 'bg-[#102044]'}`} onClick={() => toggleSkill(id)}>
-              <div className="font-bold">{SKILLS[id].name}</div>
-              <div className="text-xs text-[var(--muted)]">{SKILLS[id].blurb}</div>
+            <button key={id} data-testid={`deck-skill-${id}`} className={`tap card-chunk p-3 text-left flex gap-3 ${loadout.skills.includes(id) ? 'bg-[#e7fff6]' : 'bg-[#fffaf0]'}`} onClick={() => toggleSkill(id)}>
+              <SkillPortrait id={id} />
+              <span>
+                <div className="font-bold">{SKILLS[id].name}</div>
+                <div className="text-xs text-[var(--muted)]">{SKILLS[id].blurb}</div>
+              </span>
             </button>
           ))}
         </div>
@@ -292,9 +308,10 @@ function DeckBuilder({ profile, onChange }: { profile: PlayerProfile; onChange: 
         <div className="font-bold mb-2">Hero</div>
         <div className="grid sm:grid-cols-3 gap-2">
           {ALL_HEROES.map((id) => (
-            <button key={id} data-testid={`hero-${id}`} className={`tap card-chunk p-3 text-left ${loadout.hero === id ? 'bg-[#17305f] outline outline-2 outline-[#5dffb1]' : 'bg-[#102044]'}`} onClick={() => onChange({ ...loadout, hero: id as HeroId })}>
-              <div className="font-bold">{HEROES[id].name}</div>
-              <div className="text-xs" style={{ color: CLASS_META[HEROES[id].classId].color }}>{CLASS_META[HEROES[id].classId].name}</div>
+            <button key={id} data-testid={`hero-${id}`} className={`tap card-chunk p-3 text-left ${loadout.hero === id ? 'bg-[#e7fff6]' : 'bg-[#fffaf0]'}`} onClick={() => onChange({ ...loadout, hero: id as HeroId })}>
+              <HeroPortrait id={id} />
+              <div className="font-bold mt-1">{HEROES[id].name}</div>
+              <div className="mt-1"><ClassBadge classId={HEROES[id].classId} /></div>
               <div className="text-xs text-[var(--muted)]">{HEROES[id].blurb}</div>
             </button>
           ))}
@@ -356,11 +373,11 @@ function Settings({ save, profile, onSave, onProfile }: { save: SaveData; profil
     <main className="px-4 pb-6 max-w-3xl mx-auto grid gap-3" data-testid="settings-screen">
       <section className="panel p-4 grid gap-2">
         <div className="font-bold">Edit {profile.name}</div>
-        <input className="tap rounded-xl px-3 bg-[#0a1630] border border-[#3d67ad]" value={name} onChange={(e) => setName(e.target.value)} />
-        <button className="tap rounded-xl bg-[#3ee0d0] text-[#081428] font-bold" onClick={() => onProfile({ name: name.trim() || profile.name })}>Save Name</button>
+        <input className="tap field" value={name} onChange={(e) => setName(e.target.value)} />
+        <button className="tap btn-pop bg-[#3ee0d0]" onClick={() => onProfile({ name: name.trim() || profile.name })}>Save Name</button>
         <div className="flex flex-wrap gap-2">
           {AVATARS.map((avatar) => (
-            <button key={avatar} className="tap rounded-xl bg-[#17305f] text-xl" onClick={() => onProfile({ avatar })}>{avatar}</button>
+            <button key={avatar} className="tap card-chunk bg-[#fffaf0] text-xl" onClick={() => onProfile({ avatar })}>{avatar}</button>
           ))}
         </div>
         <div className="flex flex-wrap gap-2">
@@ -369,7 +386,7 @@ function Settings({ save, profile, onSave, onProfile }: { save: SaveData; profil
           ))}
         </div>
         {save.profiles.length > 1 && (
-          <button className="tap rounded-xl bg-[#ff5d73] text-[#081428] font-bold" onClick={() => {
+          <button className="tap btn-pop bg-[#ff5d73]" onClick={() => {
             const profiles = save.profiles.filter((item) => item.id !== profile.id)
             onSave({ ...save, profiles, activeProfileId: profiles[0]!.id })
           }}>Delete Profile</button>
@@ -377,8 +394,8 @@ function Settings({ save, profile, onSave, onProfile }: { save: SaveData; profil
       </section>
       <section className="panel p-4 grid gap-2">
         <div className="font-bold">Add Player</div>
-        <input data-testid="new-player-name" className="tap rounded-xl px-3 bg-[#0a1630] border border-[#3d67ad]" placeholder="Player name" value={newName} onChange={(e) => setNewName(e.target.value)} />
-        <button data-testid="create-player" className="tap rounded-xl bg-[#f5b942] text-[#081428] font-bold" onClick={() => {
+        <input data-testid="new-player-name" className="tap field" placeholder="Player name" value={newName} onChange={(e) => setNewName(e.target.value)} />
+        <button data-testid="create-player" className="tap btn-pop bg-[#f5b942]" onClick={() => {
           const created = makeProfile(newName.trim() || `Player ${save.profiles.length + 1}`)
           onSave({ ...save, profiles: [...save.profiles, created], activeProfileId: created.id })
           setNewName('')
@@ -386,9 +403,9 @@ function Settings({ save, profile, onSave, onProfile }: { save: SaveData; profil
       </section>
       <section className="panel p-4 grid gap-2">
         <div className="font-bold">Save Backup</div>
-        <button className="tap rounded-xl bg-[#17305f] border border-[#3d67ad]" onClick={() => setBackup(exportSave(save))}>Export JSON</button>
-        <textarea className="min-h-32 rounded-xl p-2 bg-[#0a1630] border border-[#3d67ad]" value={backup} onChange={(e) => setBackup(e.target.value)} />
-        <button className="tap rounded-xl bg-[#17305f] border border-[#3d67ad]" onClick={() => {
+        <button className="tap btn-pop bg-[#fff6df]" onClick={() => setBackup(exportSave(save))}>Export JSON</button>
+        <textarea className="min-h-32 field" value={backup} onChange={(e) => setBackup(e.target.value)} />
+        <button className="tap btn-pop bg-[#fff6df]" onClick={() => {
           try { onSave(importSave(backup)) } catch (error) { alert(error instanceof Error ? error.message : 'Import failed') }
         }}>Import JSON</button>
       </section>
@@ -409,15 +426,15 @@ function Results({ sim, onHome, onEndless }: { sim: GameSim; onHome: () => void;
         {rows.map((row) => (
           <div key={row.key}>
             <div className="flex justify-between text-sm"><span>{row.name}</span><span>{row.damage}</span></div>
-            <div className="h-3 rounded-full bg-[#0a1630] overflow-hidden"><div className="h-full bg-[#f5b942]" style={{ width: `${(row.damage / max) * 100}%` }} /></div>
+            <div className="h-3 rounded-full bg-[#fffaf0] border border-[#1a120c] overflow-hidden"><div className="h-full bg-[#f5b942]" style={{ width: `${(row.damage / max) * 100}%` }} /></div>
           </div>
         ))}
       </div>
       <div className="grid gap-2 mt-4">
         {sim.phase === 'victory' && sim.config.mode === 'campaign' && (
-          <button data-testid="continue-endless" className="tap rounded-xl bg-[#3ee0d0] text-[#081428] font-black" onClick={onEndless}>Continue Endless</button>
+          <button data-testid="continue-endless" className="tap btn-pop bg-[#3ee0d0]" onClick={onEndless}>Continue Endless</button>
         )}
-        <button className="tap rounded-xl bg-[#f5b942] text-[#081428] font-black" onClick={onHome}>Back Home</button>
+        <button className="tap btn-pop bg-[#f5b942]" onClick={onHome}>Back Home</button>
       </div>
     </main>
   )

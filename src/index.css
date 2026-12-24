@@ -1,13 +1,13 @@
 @import "tailwindcss";
 
 :root {
-  color-scheme: dark;
-  --bg: #071226;
-  --panel: #102044;
-  --panel-2: #17305f;
-  --line: #2b4d86;
-  --text: #f4f7ff;
-  --muted: #b7c6e6;
+  color-scheme: light;
+  --bg: #7ec8ff;
+  --panel: #fff6df;
+  --panel-2: #ffe7b0;
+  --line: #1a120c;
+  --text: #1b2438;
+  --muted: #4d5d78;
   --gold: #f5b942;
   --cyan: #3ee0d0;
   --violet: #d56bff;
@@ -20,16 +20,17 @@ html, body, #root { margin: 0; min-height: 100%; height: 100%; }
 body {
   font-family: "Trebuchet MS", "Segoe UI", sans-serif;
   background:
-    radial-gradient(circle at 20% 0%, #1a3a78 0%, transparent 42%),
-    radial-gradient(circle at 90% 10%, #3a1d62 0%, transparent 36%),
-    var(--bg);
+    radial-gradient(circle at 15% 0%, #fff3c4 0%, transparent 34%),
+    radial-gradient(circle at 90% 8%, #ffd0f0 0%, transparent 28%),
+    linear-gradient(180deg, #8ed4ff 0%, #5aa7ef 42%, #3d78c8 100%);
   color: var(--text);
   overflow: hidden;
 }
 
-button, input, select { font: inherit; }
+button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
-button:disabled { cursor: not-allowed; opacity: 0.5; }
+button:disabled { cursor: not-allowed; opacity: 0.55; }
+button:active { transform: translateY(2px); }
 
 .tap {
   min-height: 44px;
@@ -37,16 +38,61 @@ button:disabled { cursor: not-allowed; opacity: 0.5; }
 }
 
 .panel {
-  background: linear-gradient(180deg, rgba(23, 48, 95, 0.96), rgba(12, 28, 58, 0.96));
-  border: 2px solid #3d67ad;
-  box-shadow: 0 8px 0 #081428, 0 12px 24px rgba(0, 0, 0, 0.28);
-  border-radius: 18px;
+  background: linear-gradient(180deg, #fffdf6 0%, #ffe9b8 100%);
+  border: 3px solid #1a120c;
+  box-shadow: 0 6px 0 #c9842a, 0 12px 22px rgba(40, 30, 10, 0.18);
+  border-radius: 20px;
+  color: var(--text);
 }
 
 .card-chunk {
-  border: 3px solid #0a1630;
-  box-shadow: 0 5px 0 #071226;
+  border: 3px solid #1a120c;
+  box-shadow: 0 4px 0 #1a120c;
   border-radius: 16px;
+}
+
+.btn-pop {
+  border: 3px solid #1a120c;
+  box-shadow: 0 4px 0 #1a120c;
+  border-radius: 14px;
+  font-weight: 800;
+}
+
+.logo-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffe08a, #f5b942);
+  border: 3px solid #1a120c;
+  box-shadow: 0 4px 0 #1a120c;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+}
+
+.home-preview {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 8 / 3;
+  max-height: 210px;
+  border-radius: 16px;
+  border: 3px solid #1a120c;
+  background: #7dcc55;
+}
+
+@media (min-width: 640px) {
+  .home-preview { max-height: 248px; }
+}
+
+.field {
+  min-height: 44px;
+  border-radius: 14px;
+  padding: 8px 12px;
+  background: #fffaf0;
+  border: 3px solid #1a120c;
+  color: #1b2438;
 }
 
 .safe-bottom { padding-bottom: max(10px, env(safe-area-inset-bottom)); }

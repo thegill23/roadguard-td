@@ -5,6 +5,7 @@ import { HEROES, SKILLS, TOWERS } from '../game/catalog'
 import { computeLayout, renderGame, screenToCell, type ViewLayout } from '../game/render'
 import { GameSim, type RunConfig } from '../game/sim'
 import type { SkillId, TargetingMode } from '../game/types'
+import { ClassBadge, TowerPortrait } from './Portrait'
 
 interface Props {
   config: RunConfig
@@ -119,11 +120,11 @@ export function GameView({ config, existing, muted, onMute, onExit, onFinish }: 
   const drafting = sim.phase === 'draft'
 
   return (
-    <div className="h-full flex flex-col lg:flex-row bg-[#071226]" data-testid="game-view">
+    <div className="h-full flex flex-col lg:flex-row bg-[#5aa7ef]" data-testid="game-view">
       <div className="safe-top px-2 py-2 flex items-center gap-2 lg:hidden">
         <HudChip label="Wave" value={`${Math.max(1, hud.wave)}/${hud.waves}`} />
         <HudChip label="Fort" value={`${Math.ceil(hud.hp)}+${Math.ceil(hud.shield)}`} />
-        <div className="flex-1 h-3 rounded-full bg-[#0a1630] overflow-hidden border border-[#3d67ad]">
+        <div className="flex-1 h-3 rounded-full bg-[#fff6df] overflow-hidden border-2 border-[#1a120c]">
           <div className="h-full bg-[#5dffb1]" style={{ width: `${Math.min(100, (hud.xp / hud.xpToLevel) * 100)}%` }} />
         </div>
       </div>
@@ -141,23 +142,23 @@ export function GameView({ config, existing, muted, onMute, onExit, onFinish }: 
       <aside className="safe-bottom w-full lg:w-[340px] h-[46%] lg:h-full shrink-0 p-2 lg:p-3 flex flex-col gap-2 overflow-hidden">
         <div className="flex-1 min-h-0 overflow-auto flex flex-col gap-2">
         {drafting && (
-          <div className="panel p-3" data-testid="draft-panel">
+          <div className="panel p-2 lg:p-3" data-testid="draft-panel">
             {sim.draftPhase === 'road' && (
               <>
                 <div className="font-bold mb-1">Step 1 · Road / Land</div>
-                <div className="text-sm text-[var(--muted)] mb-2">
-                  Route length {sim.selectedOffer ? `${sim.selectedOffer.previousLength} → ${sim.selectedOffer.previewLength}` : '—'}
+                <div className="text-xs lg:text-sm text-[var(--muted)] mb-2">
+                  Route {sim.selectedOffer ? `${sim.selectedOffer.previousLength} → ${sim.selectedOffer.previewLength}` : '—'}
                   {sim.landPicksLeft > 1 ? ` · ${sim.landPicksLeft} picks left` : ''}
                 </div>
-                <div className="grid gap-2">
+                <div className="grid grid-cols-3 lg:grid-cols-1 gap-2">
                   {sim.roadOffers.map((offer) => (
                     <button
                       key={offer.id}
                       data-testid={`road-offer-${offer.kind}`}
-                      className={`tap card-chunk text-left px-3 py-2 ${sim.selectedOffer?.id === offer.id ? 'bg-[#f5b942] text-[#081428]' : 'bg-[#17305f]'}`}
+                      className={`tap card-chunk text-left px-2 lg:px-3 py-2 ${sim.selectedOffer?.id === offer.id ? 'bg-[#f5b942]' : 'bg-[#fffaf0]'}`}
                       onClick={() => { sim.selectOffer(offer.id); audioRef.current.ui(); setTick((n) => n + 1) }}
                     >
-                      <div className="font-bold">{offer.title}</div>
+                      <div className="font-bold text-sm lg:text-base">{offer.title}</div>
                       <div className="text-xs opacity-80">Path {offer.previousLength} → {offer.previewLength}<span className="hidden lg:inline"> · {offer.blurb}</span></div>
                     </button>
                   ))}
@@ -172,11 +173,15 @@ export function GameView({ config, existing, muted, onMute, onExit, onFinish }: 
                     <button
                       key={card.id}
                       data-testid={`card-${card.kind}`}
-                      className={`tap card-chunk text-left px-3 py-2 ${sim.selectedCard?.id === card.id ? 'bg-[#3ee0d0] text-[#081428]' : 'bg-[#17305f]'}`}
+                      className={`tap card-chunk text-left px-3 py-2 flex items-center gap-2 ${sim.selectedCard?.id === card.id ? 'bg-[#3ee0d0]' : 'bg-[#fffaf0]'}`}
                       onClick={() => { sim.chooseCard(card.id); audioRef.current.ui(); setTick((n) => n + 1) }}
                     >
-                      <div className="font-bold">{card.title}</div>
-                      <div className="text-xs opacity-80 hidden lg:block">{card.blurb}</div>
+                      {card.towerId ? <TowerPortrait id={card.towerId} size={40} /> : null}
+                      <span className="min-w-0">
+                        <div className="font-bold">{card.title}</div>
+                        {card.towerId ? <ClassBadge classId={TOWERS[card.towerId].classId} /> : null}
+                        <div className="text-xs opacity-80 hidden lg:block">{card.blurb}</div>
+                      </span>
                     </button>
                   ))}
                 </div>
@@ -193,7 +198,7 @@ export function GameView({ config, existing, muted, onMute, onExit, onFinish }: 
             <HudChip label="HP" value={`${Math.ceil(hud.hp)}`} />
             <HudChip label="Shield" value={`${Math.ceil(hud.shield)}`} />
           </div>
-          <div className="mt-2 h-3 rounded-full bg-[#0a1630] overflow-hidden border border-[#3d67ad]">
+          <div className="mt-2 h-3 rounded-full bg-[#fffaf0] overflow-hidden border-2 border-[#1a120c]">
             <div className="h-full bg-[#5dffb1]" style={{ width: `${Math.min(100, (hud.xp / hud.xpToLevel) * 100)}%` }} />
           </div>
         </div>
@@ -201,13 +206,13 @@ export function GameView({ config, existing, muted, onMute, onExit, onFinish }: 
         {!drafting && (
         <>
         <div className="grid grid-cols-4 gap-2">
-          <button data-testid="pause-btn" className="tap rounded-xl bg-[#17305f] border border-[#3d67ad] font-bold" onClick={() => { sim.setPaused(!sim.paused); setTick((n) => n + 1) }}>{sim.paused && sim.phase !== 'draft' ? 'Play' : 'Pause'}</button>
-          <button data-testid="speed-btn" className="tap rounded-xl bg-[#17305f] border border-[#3d67ad] font-bold" onClick={() => { sim.cycleSpeed(); setTick((n) => n + 1) }}>{sim.speed}x</button>
-          <button data-testid="auto-btn" className="tap rounded-xl bg-[#17305f] border border-[#3d67ad] font-bold" onClick={() => { sim.autoNext = !sim.autoNext; setTick((n) => n + 1) }}>{sim.autoNext ? 'Auto' : 'Hold'}</button>
-          <button data-testid="mute-btn" className="tap rounded-xl bg-[#17305f] border border-[#3d67ad] font-bold" onClick={() => onMute(!muted)}>{muted ? 'Muted' : 'Sound'}</button>
+          <button data-testid="pause-btn" className="tap btn-pop bg-[#fff6df]" onClick={() => { sim.setPaused(!sim.paused); setTick((n) => n + 1) }}>{sim.paused && sim.phase !== 'draft' ? 'Play' : 'Pause'}</button>
+          <button data-testid="speed-btn" className="tap btn-pop bg-[#fff6df]" onClick={() => { sim.cycleSpeed(); setTick((n) => n + 1) }}>{sim.speed}x</button>
+          <button data-testid="auto-btn" className="tap btn-pop bg-[#fff6df]" onClick={() => { sim.autoNext = !sim.autoNext; setTick((n) => n + 1) }}>{sim.autoNext ? 'Auto' : 'Hold'}</button>
+          <button data-testid="mute-btn" className="tap btn-pop bg-[#fff6df]" onClick={() => onMute(!muted)}>{muted ? 'Muted' : 'Sound'}</button>
         </div>
         {!inspectOpen && (
-        <button data-testid="start-wave" className="tap rounded-xl bg-[#f5b942] text-[#081428] font-black" disabled={sim.phase === 'draft' || sim.waveActive || sim.phase === 'victory' || sim.phase === 'defeat'} onClick={() => { sim.startWave(); setTick((n) => n + 1) }}>
+        <button data-testid="start-wave" className="tap btn-pop bg-[#f5b942]" disabled={sim.phase === 'draft' || sim.waveActive || sim.phase === 'victory' || sim.phase === 'defeat'} onClick={() => { sim.startWave(); setTick((n) => n + 1) }}>
           Start Wave
         </button>
         )}
@@ -217,7 +222,7 @@ export function GameView({ config, existing, muted, onMute, onExit, onFinish }: 
             <button
               key={id}
               data-testid={`skill-${id}`}
-              className={`tap rounded-xl border font-bold text-xs px-1 ${sim.aimingSkill === id ? 'bg-[#d56bff] text-[#081428]' : 'bg-[#17305f] border-[#3d67ad]'}`}
+              className={`tap btn-pop text-xs px-1 ${sim.aimingSkill === id ? 'bg-[#d56bff]' : 'bg-[#fff6df]'}`}
               onClick={() => { sim.armSkill(id as SkillId); setTick((n) => n + 1) }}
             >
               {SKILLS[id].name}
@@ -229,16 +234,16 @@ export function GameView({ config, existing, muted, onMute, onExit, onFinish }: 
         {inspect && inspectOpen && (
           <div className="panel p-3" data-testid="inspect-panel">
             <div className="font-bold">{TOWERS[inspect.defId].name} {inspect.star}★</div>
-            <div className="text-sm text-[var(--muted)]">{CLASS_META[TOWERS[inspect.defId].classId].icon} {CLASS_META[TOWERS[inspect.defId].classId].name}</div>
+            <div className="text-sm text-[var(--muted)]">{CLASS_META[TOWERS[inspect.defId].classId].name}</div>
             <div className="text-sm mt-1">DPS {sim.towerStats(inspect).dps.toFixed(1)} · Kills {inspect.kills}</div>
             <div className="grid grid-cols-2 gap-2 mt-2">
               {([['first', 'First'], ['strongest', 'Strong'], ['closest', 'Close'], ['air', 'Air']] as [TargetingMode, string][]).map(([mode, label]) => (
-                <button key={mode} className={`tap rounded-lg text-sm font-bold ${inspect.targeting === mode ? 'bg-[#3ee0d0] text-[#081428]' : 'bg-[#0a1630]'}`} onClick={() => { sim.setTargeting(inspect.id, mode); setTick((n) => n + 1) }}>{label}</button>
+                <button key={mode} className={`tap btn-pop text-sm ${inspect.targeting === mode ? 'bg-[#3ee0d0]' : 'bg-[#fffaf0]'}`} onClick={() => { sim.setTargeting(inspect.id, mode); setTick((n) => n + 1) }}>{label}</button>
               ))}
             </div>
             <div className="grid grid-cols-2 gap-2 mt-2">
-              <button className="tap rounded-xl bg-[#17305f] border border-[#3d67ad]" onClick={() => { sim.beginMove(inspect.id); setInspectOpen(false); setTick((n) => n + 1) }}>Move</button>
-              <button className="tap rounded-xl bg-[#ff5d73] text-[#081428] font-bold" onClick={() => { sim.sellTower(inspect.id); setInspectOpen(false); setTick((n) => n + 1) }}>Sell</button>
+              <button className="tap btn-pop bg-[#fff6df]" onClick={() => { sim.beginMove(inspect.id); setInspectOpen(false); setTick((n) => n + 1) }}>Move</button>
+              <button className="tap btn-pop bg-[#ff5d73]" onClick={() => { sim.sellTower(inspect.id); setInspectOpen(false); setTick((n) => n + 1) }}>Sell</button>
             </div>
           </div>
         )}
@@ -247,16 +252,16 @@ export function GameView({ config, existing, muted, onMute, onExit, onFinish }: 
         )}
         </div>
         {drafting && sim.draftPhase === 'road' && (
-          <button data-testid="confirm-road" className="tap w-full rounded-xl bg-[#5dffb1] text-[#081428] font-bold" onClick={() => { sim.confirmRoad(); audioRef.current.place(); setTick((n) => n + 1) }}>
+          <button data-testid="confirm-road" className="tap btn-pop w-full bg-[#5dffb1]" onClick={() => { sim.confirmRoad(); audioRef.current.place(); setTick((n) => n + 1) }}>
             Confirm Tile
           </button>
         )}
         {drafting && (sim.draftPhase === 'card' || sim.draftPhase === 'place') && (
-          <button data-testid="reroll-card" className="tap w-full rounded-xl bg-[#17305f] border border-[#3d67ad] font-bold" disabled={sim.rerollsLeft <= 0 || sim.draftPhase === 'place'} onClick={() => { sim.rerollCards(); setTick((n) => n + 1) }}>
+          <button data-testid="reroll-card" className="tap btn-pop w-full bg-[#fff6df]" disabled={sim.rerollsLeft <= 0 || sim.draftPhase === 'place'} onClick={() => { sim.rerollCards(); setTick((n) => n + 1) }}>
             Free Reroll ({sim.rerollsLeft})
           </button>
         )}
-        <button className="tap rounded-xl bg-[#0a1630] border border-[#3d67ad]" onClick={onExit}>Leave Run</button>
+        <button className="tap btn-pop bg-[#fff6df]" onClick={onExit}>Leave Run</button>
       </aside>
     </div>
   )
@@ -264,7 +269,7 @@ export function GameView({ config, existing, muted, onMute, onExit, onFinish }: 
 
 function HudChip({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl bg-[#102044] border border-[#3d67ad] px-2 py-1">
+    <div className="rounded-xl bg-[#fff6df] border-2 border-[#1a120c] px-2 py-1">
       <div className="text-[10px] uppercase tracking-wide text-[var(--muted)]">{label}</div>
       <div className="font-bold leading-none">{value}</div>
     </div>

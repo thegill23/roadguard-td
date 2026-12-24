@@ -92,6 +92,7 @@ export interface SimProjectile {
   targetId: number
   slow: number
   burn: number
+  crit?: boolean
 }
 
 export interface FloatText {
@@ -101,13 +102,14 @@ export interface FloatText {
   text: string
   color: string
   life: number
+  crit?: boolean
 }
 
 export interface FxBurst {
   id: number
   x: number
   y: number
-  kind: 'hit' | 'frost' | 'shock' | 'boom' | 'beam' | 'lightning' | 'cone'
+  kind: 'hit' | 'frost' | 'shock' | 'boom' | 'beam' | 'lightning' | 'cone' | 'smoke' | 'muzzle'
   life: number
   radius: number
   color: string
@@ -162,6 +164,7 @@ export class GameSim {
   projectiles: SimProjectile[] = []
   floats: FloatText[] = []
   fx: FxBurst[] = []
+  xpOrbs: { x: number; y: number; tx: number; ty: number; life: number }[] = []
   fortressHp: number
   fortressMax: number
   fortressShield: number
@@ -606,6 +609,12 @@ export class GameSim {
     for (const item of this.fx) item.life -= dt
     this.floats = this.floats.filter((item) => item.life > 0)
     this.fx = this.fx.filter((item) => item.life > 0)
+    for (const orb of this.xpOrbs) {
+      orb.life -= dt
+      orb.x += (orb.tx - orb.x) * Math.min(1, dt * 4)
+      orb.y += (orb.ty - orb.y) * Math.min(1, dt * 4)
+    }
+    this.xpOrbs = this.xpOrbs.filter((orb) => orb.life > 0)
     for (const tower of this.towers) tower.recoil = Math.max(0, tower.recoil - dt * 6)
     for (const enemy of this.enemies) enemy.hitFlash = Math.max(0, enemy.hitFlash - dt * 4)
   }
@@ -865,6 +874,7 @@ export class GameSim {
     const critChance = (tower.defId === 'valkyrie' ? 0.18 + tower.star * 0.04 : 0.06) + (this.config.daily?.buff.id === 'critical-overload' ? 0.12 : 0) + (this.overdrive > 0 ? 0.15 : 0)
     const crit = this.rng.chance(critChance)
     const dealt = damage * (crit ? (this.config.daily?.buff.id === 'critical-overload' ? 2.1 : 1.7) : 1)
+    this.fx.push({ id: this.nextId++, x: tower.x, y: tower.y, kind: 'muzzle', life: 0.22, radius: this.cell * 0.38, color: TOWERS[tower.defId].color })
     this.projectiles.push({
       id: this.nextId++,
       x: tower.x,
@@ -881,6 +891,7 @@ export class GameSim {
       targetId: target.id,
       slow: 0,
       burn: 0,
+      crit,
     })
   }
 
@@ -933,11 +944,12 @@ export class GameSim {
       const r = shot.splash > 0 ? shot.splash : enemy.radius * this.cell + 8
       return Math.hypot(enemy.x - shot.tx, enemy.y - shot.ty) <= r
     })
-    for (const enemy of victims) this.hurt(enemy, shot.damage, `tower-${shot.towerId}`, shot.classId, shot.towerId, 0)
-    this.fx.push({ id: this.nextId++, x: shot.tx, y: shot.ty, kind: shot.splash > 0 ? 'boom' : 'hit', life: 0.2, radius: Math.max(10, shot.splash), color: shot.color })
+    for (const enemy of victims) this.hurt(enemy, shot.damage, `tower-${shot.towerId}`, shot.classId, shot.towerId, 0, false, Boolean(shot.crit))
+    this.fx.push({ id: this.nextId++, x: shot.tx, y: shot.ty, kind: shot.splash > 0 ? 'boom' : 'hit', life: 0.34, radius: Math.max(14, shot.splash), color: shot.color })
+    if (shot.splash > 0) this.fx.push({ id: this.nextId++, x: shot.tx, y: shot.ty, kind: 'smoke', life: 0.45, radius: Math.max(12, shot.splash * 0.7), color: '#d9d9d9' })
   }
 
-  hurt(enemy: SimEnemy, raw: number, source: string, cls: CombatClass, towerId: number, _pierce: number, silent = false): void {
+  hurt(enemy: SimEnemy, raw: number, source: string, cls: CombatClass, towerId: number, _pierce: number, silent = false, crit = false): void {
     if (!enemy.alive) return
     const matchup = classMultiplier(cls, enemy.classId)
     let dmg = Math.max(0.4, raw * matchup - enemy.armor * 0.35)
@@ -953,7 +965,7 @@ export class GameSim {
       const tower = this.towers.find((item) => item.id === towerId)
       if (tower) tower.damageDone += dmg
     }
-    if (!silent) this.floats.push({ id: this.nextId++, x: enemy.x, y: enemy.y - 8, text: `${Math.round(dmg)}`, color: matchup > 1 ? '#ffe08a' : '#ffffff', life: 0.6 })
+    if (!silent) this.floats.push({ id: this.nextId++, x: enemy.x, y: enemy.y - 8, text: `${Math.round(dmg)}`, color: crit || matchup > 1 ? '#ffe08a' : '#ffffff', life: crit ? 0.95 : 0.8, crit })
     if (enemy.hp <= 0) this.kill(enemy, towerId)
   }
 
@@ -971,6 +983,7 @@ export class GameSim {
       this.spawnEnemy('shard', enemy.route)
     }
     if (enemy.kind === 'midboss' || enemy.kind === 'finalboss') this.shake = 0.45
+    this.xpOrbs.push({ x: enemy.x, y: enemy.y, tx: this.cell * 0.55, ty: -this.cell * 0.15, life: 0.85 })
     this.gainXp(enemy.xp)
   }
 
