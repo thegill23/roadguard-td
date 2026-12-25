@@ -41,7 +41,7 @@ export default function App() {
     return () => window.clearInterval(id)
   }, [])
   useEffect(() => {
-    if ('serviceWorker' in navigator) void navigator.serviceWorker.register('/sw.js')
+    if ('serviceWorker' in navigator) void navigator.serviceWorker.register('./sw.js')
   }, [])
 
   const updateProfile = (patch: Partial<PlayerProfile> | ((current: PlayerProfile) => PlayerProfile)) => {
